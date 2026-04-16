@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Стратдошка ПЦ</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Kalam:wght@400;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 0; font-family: 'DM Sans', system-ui, sans-serif; background: #fff; color: #111; }
+  #root { min-height: 100vh; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" data-type="module">
+const { useState, useRef, useEffect } = React;
+
+/* ═══════════════════════════════════════════════════════
+   DATA
+   ═══════════════════════════════════════════════════════ */
+
+const PHASE_DATA = {
+  now: {
+    canvas: { w: 2100, h: 1250 },
+    groups: [
+      { id: "g_shared", label: "Шаред-ресурси", x: 60, y: 560, w: 380, h: 340, color: "#DB2777" },
+      { id: "g_sales", label: "Відділ продажів", x: 470, y: 560, w: 340, h: 340, color: "#EA580C" },
+      { id: "g_prod", label: "Продакшн · Опер-продюсери", x: 840, y: 560, w: 1200, h: 620, color: "#2563EB" },
+    ],
+    stickers: [
+      { id: "ceo", label: "Вітя + Діма\n(CEO)", x: 980, y: 60, type: "ceo" },
+      { id: "dima", label: "Діма\n(навчає ОП)", x: 520, y: 280, type: "ceo-arm" },
+      { id: "coo", label: "Ти (COO)", x: 980, y: 280, type: "coo" },
+      { id: "tech", label: "Тех-спец", x: 100, y: 720, type: "shared" },
+      { id: "targ", label: "Таргетолог", x: 270, y: 720, type: "shared" },
+      { id: "op_sales", label: "ОП\n(продажі)", x: 585, y: 620, type: "sales" },
+      { id: "rop", label: "РОП\n+ 2 мен.\n+ директ", x: 585, y: 790, type: "sales-team" },
+      { id: "op1", label: "ОП 1", x: 890, y: 680, type: "producer" },
+      { id: "op2", label: "ОП 2", x: 1100, y: 680, type: "producer" },
+      { id: "op3", label: "ОП 3", x: 1310, y: 680, type: "producer" },
+      { id: "pomich", label: "Помічник\n→ ОП 4", x: 1520, y: 680, type: "producer-grow" },
+      { id: "exp1", label: "1. Експерт", x: 890, y: 1000, type: "expert" },
+      { id: "exp2", label: "1. Експерт", x: 1100, y: 1000, type: "expert" },
+      { id: "exp3", label: "1. Експерт", x: 1310, y: 1000, type: "expert" },
+    ],
+    arrows: [
+      { from: "ceo", to: "dima", style: "solid" },
+      { from: "ceo", to: "coo", style: "solid" },
+      { from: "coo", to: "op_sales", style: "solid" },
+      { from: "coo", to: "op1", style: "solid" },
+      { from: "coo", to: "op2", style: "solid" },
+      { from: "coo", to: "op3", style: "solid" },
+      { from: "coo", to: "pomich", style: "solid" },
+      { from: "dima", to: "op_sales", style: "solid" },
+      { from: "coo", to: "tech", style: "solid" },
+      { from: "coo", to: "targ", style: "solid" },
+      { from: "op_sales", to: "rop", style: "solid" },
+      { from: "op1", to: "exp1", style: "solid" },
+      { from: "op2", to: "exp2", style: "solid" },
+      { from: "op3", to: "exp3", style: "solid" },
+      { from: "op1", to: "tech", style: "dashed" },
+      { from: "op2", to: "tech", style: "dashed" },
+      { from: "op3", to: "tech", style: "dashed" },
+      { from: "op1", to: "targ", style: "dashed" },
+      { from: "op2", to: "targ", style: "dashed" },
+      { from: "op3", to: "targ", style: "dashed" },
+      { from: "op1", to: "rop", style: "dashed" },
+      { from: "op2", to: "rop", style: "dashed" },
+    ],
+    details: {
+      ceo: { title: "CEO · Вітя + Діма", summary: "Стратегія, ринок, гроші. Зони поки не ділять.", blocks: { reports: "Ніхто", manages: "COO, Діма (паралельно)", works_with: ["Партнери, експерти"], influences: ["Виручка ПЦ", "Напрям стратегії"], needs: ["P&L від COO", "Борд 1×/тиж"], kpis: ["Виручка/міс", "Нові експерти"], pains: ["Ручне ведення", "Немає входу крім знайомих"] } },
+      dima: { title: "Діма — навчання ОП", summary: "Будує систему навчання продажників. Зараз в операційці.", blocks: { reports: "Сам (CEO)", manages: "РОП + ОП на 1 проєкті", works_with: ["COO", "Експерт — скрипти"], influences: ["Конверсія ОП", "Якість сейлзів"], needs: ["Записати скрипти", "SOP онбордінгу"], kpis: ["Конверсія ОП", "Швидкість виходу сейлза"], pains: ["Розпорошений", "В операційці а має бути над"] } },
+      coo: { title: "Ти (COO)", summary: "Зараз — тільки свої проєкти. Ціль — вся операційка.", blocks: { reports: "CEO", manages: "ЦІЛЬ: всі ОП + шаред. Зараз: ніхто напряму.", works_with: ["CEO", "ОП", "Діма"], influences: ["Швидкість запуску", "Якість", "Churn"], needs: ["SOP", "Дашборд", "Таск-трекер", "Делегувати проєкти"], kpis: ["Час запуску", "Churn", "% SOP"], pains: ["Веду проєкти сам", "Помічник ще не готовий"] } },
+      op_sales: { title: "ОП (Відділ продажів)", summary: "Поки тільки на 1 проєкті. Ціль — підключається до всіх з об'ємом.", blocks: { reports: "Діма + COO", manages: "РОП + 2 менеджери + директ", works_with: ["Продюсери — тригер"], influences: ["Конверсія", "Виручка", "Втрата лідів"], needs: ["CRM", "Скрипти в документі", "Тригер підключення"], kpis: ["Конверсія", "План", "Чек"], pains: ["Тримається на Дімі", "Немає стандарту підключення"] } },
+      rop: { title: "РОП + 2 менеджери + директ", summary: "Щоденне закриття угод на одному проєкті.", blocks: { reports: "Діма", manages: "2 менеджери + директ", works_with: ["Директ — первинний контакт", "Менеджери — закриття"], influences: ["Конверсія", "Обороти"], needs: ["Скрипти", "Аналітика", "Кар'єрний трек"], kpis: ["Конверсія", "Оборот", "Дзвінки"], pains: ["Залежність від Діми"] } },
+      tech: { title: "Тех-спец", summary: "Ленди, інтеграції, SendPulse, AI+Vercel.", blocks: { reports: "ЦІЛЬ: COO", manages: "Нікого", works_with: ["ОП через форму ТЗ. З експертом НЕ напряму"], influences: ["Конверсія лендів", "Швидкість", "Стабільність"], needs: ["Бібліотека шаблонів", "Форма ТЗ", "AI-інструменти"], kpis: ["Конверсія", "Швидкість", "Кількість воронок"], pains: ["Задачі через чати — хаос", "Кожен ОП по-своєму"] } },
+      targ: { title: "Таргетолог", summary: "FB / Instagram. Один на всі проєкти.", blocks: { reports: "ЦІЛЬ: COO", manages: "Нікого", works_with: ["Всі ОП — брифи", "Тех — UTM"], influences: ["CPL", "ROAS", "Ліди на проєкт"], needs: ["Помічник", "Дашборд", "Доступ до продажів"], kpis: ["CPL", "ROAS", "Лідів/проєкт"], pains: ["Перевантаження", "Рутина"] } },
+      op1: { title: "ОП 1 (сильний)", summary: "Веде 1 експерта. Еталон.", blocks: { reports: "ЦІЛЬ: COO", manages: "Координує тех+таргет по своєму проєкту", works_with: ["Тех", "Таргет", "Експерт", "ОП продажів"], influences: ["Виручка експерта", "NPS", "Дедлайни"], needs: ["Шаблон стратегії", "Скрипти", "Дашборд"], kpis: ["Виручка експерта", "Дедлайни", "NPS"], pains: ["Рутина", "Немає росту"] } },
+      op2: { title: "ОП 2 (сильний)", summary: "Веде 1 експерта.", blocks: { reports: "ЦІЛЬ: COO", manages: "Координує шаред", works_with: ["Тех", "Таргет", "Експерт"], influences: ["Виручка експерта"], needs: ["Шаблон стратегії"], kpis: ["Виручка", "Дедлайни", "NPS"], pains: ["Рутина"] } },
+      op3: { title: "ОП 3 (слабкий)", summary: "Потребує менторства або заміни.", blocks: { reports: "ЦІЛЬ: COO", manages: "Координує шаред", works_with: ["Тех", "Таргет", "Експерт", "Наставник — ОП 1"], influences: ["Виручка — ризик!", "NPS — нижче"], needs: ["Менторство 1×/тиж", "SOP як підлога", "Чіткі очікування"], kpis: ["Виручка", "Дедлайни", "NPS"], pains: ["Не вистачає навичок"] } },
+      pomich: { title: "Помічник → ОП 4", summary: "8-тижневий план переходу в ОП.", blocks: { reports: "Зараз: ти. Потім: COO.", manages: "Нікого", works_with: ["Ти", "Наставник"], influences: ["Розвантажує. Потім: 1-2 експерти."], needs: ["План 8 тижнів", "Наставник", "Перший простий експерт"], kpis: ["Прогрес", "Готовність"], pains: ["Немає структурованого навчання"] } },
+      exp1: { title: "Експерт у ОП 1", summary: "1 експерт у роботі.", blocks: {} },
+      exp2: { title: "Експерт у ОП 2", summary: "1 експерт у роботі.", blocks: {} },
+      exp3: { title: "Експерт у ОП 3", summary: "1 експерт у роботі.", blocks: {} },
+    },
+  },
+  q2: {
+    canvas: { w: 2400, h: 1350 },
+    groups: [
+      { id: "g_shared", label: "Шаред-ресурси", x: 60, y: 560, w: 720, h: 400, color: "#DB2777" },
+      { id: "g_sales", label: "Відділ продажів", x: 810, y: 560, w: 340, h: 400, color: "#EA580C" },
+      { id: "g_prod", label: "Продакшн · Опер-продюсери", x: 1180, y: 560, w: 1170, h: 700, color: "#2563EB" },
+    ],
+    stickers: [
+      { id: "ceo", label: "Вітя + Діма\n(CEO)", x: 1100, y: 60, type: "ceo" },
+      { id: "coo", label: "Ти (COO)", x: 1100, y: 280, type: "coo" },
+      { id: "tech", label: "Тех-спец\n+шаблони", x: 100, y: 720, type: "shared" },
+      { id: "targ", label: "Таргет +\nпомічник", x: 270, y: 720, type: "shared" },
+      { id: "content", label: "Контент-\nмаркетолог", x: 440, y: 720, type: "shared-hire" },
+      { id: "tech_asst", label: "AI-шаблони\n(пізніше)", x: 610, y: 720, type: "shared-hire" },
+      { id: "op_sales", label: "ОП\n(продажі)", x: 920, y: 620, type: "sales" },
+      { id: "rop", label: "РОП\n+ 4-5 мен.\n+ директ", x: 920, y: 790, type: "sales-team" },
+      { id: "op1", label: "ОП 1\n(2-3 експ.)", x: 1220, y: 680, type: "producer" },
+      { id: "op2", label: "ОП 2\n(2-3 експ.)", x: 1400, y: 680, type: "producer" },
+      { id: "op3", label: "ОП 3\n(2 експ.)", x: 1580, y: 680, type: "producer" },
+      { id: "op4", label: "ОП 4\n(ex-помічник)", x: 1760, y: 680, type: "producer-grow" },
+      { id: "op5", label: "+1 ОП\n(найм)", x: 1940, y: 680, type: "producer-hire" },
+      { id: "exp1", label: "2-3 експ.", x: 1220, y: 1060, type: "expert" },
+      { id: "exp2", label: "2-3 експ.", x: 1400, y: 1060, type: "expert" },
+      { id: "exp3", label: "2 експ.", x: 1580, y: 1060, type: "expert" },
+      { id: "exp4", label: "1-2 експ.", x: 1760, y: 1060, type: "expert" },
+    ],
+    arrows: [
+      { from: "ceo", to: "coo", style: "solid" },
+      { from: "coo", to: "op_sales", style: "solid" },
+      { from: "coo", to: "tech", style: "solid" },
+      { from: "coo", to: "targ", style: "solid" },
+      { from: "coo", to: "content", style: "solid" },
+      { from: "coo", to: "op1", style: "solid" },
+      { from: "coo", to: "op2", style: "solid" },
+      { from: "coo", to: "op3", style: "solid" },
+      { from: "coo", to: "op4", style: "solid" },
+      { from: "coo", to: "op5", style: "solid" },
+      { from: "op_sales", to: "rop", style: "solid" },
+      { from: "op1", to: "exp1", style: "solid" },
+      { from: "op2", to: "exp2", style: "solid" },
+      { from: "op3", to: "exp3", style: "solid" },
+      { from: "op4", to: "exp4", style: "solid" },
+      { from: "op1", to: "tech", style: "dashed" },
+      { from: "op2", to: "tech", style: "dashed" },
+      { from: "op3", to: "tech", style: "dashed" },
+      { from: "op1", to: "targ", style: "dashed" },
+      { from: "op2", to: "targ", style: "dashed" },
+      { from: "op3", to: "targ", style: "dashed" },
+      { from: "op1", to: "rop", style: "dashed" },
+      { from: "op2", to: "rop", style: "dashed" },
+      { from: "op3", to: "rop", style: "dashed" },
+    ],
+    details: {
+      ceo: { title: "CEO · Вітя + Діма", summary: "Вітя → P&L, інвестори. Діма → масштаб ОП, бренд.", blocks: { reports: "—", manages: "COO", works_with: ["Бренд", "Партнери"], influences: ["Стратегія масштабу", "Бренд ПЦ"], needs: ["Автономний COO", "Бренд-метрики"], kpis: ["Виручка", "Вхідні ліди експертів"], pains: ["Ризик знов в операційку"] } },
+      coo: { title: "Ти (COO)", summary: "Повна операційка. Вся команда напряму або через РОП.", blocks: { reports: "CEO", manages: "Всі ОП, тех, таргет, контент, РОП", works_with: ["CEO weekly", "Діма"], influences: ["Всі операційні KPI"], needs: ["SOP", "Дашборд real-time"], kpis: ["Виручка", "Churn", "% ОП на 2-3 експерти"], pains: ["Баланс контроль vs автономія"] } },
+      op_sales: { title: "ОП (Продажі)", summary: "Підключається до 3-4 проєктів з об'ємом.", blocks: { reports: "COO + Діма", manages: "РОП + 4-5 менеджерів + директ", works_with: ["Продюсери — тригер"], influences: ["Конверсія", "Виручка"], needs: ["CRM", "Онбордінг 1-2 тижні"], kpis: ["Конверсія", "План"], pains: ["Масштаб управління"] } },
+      rop: { title: "РОП + команда", summary: "4-5 менеджерів + директ. Онбордінг 1-2 тижні.", blocks: { reports: "ОП продажів", manages: "4-5 менеджерів, директ", works_with: ["Продюсери", "Директ"], influences: ["Конверсія", "Якість"], needs: ["CRM", "Онбордінг SOP"], kpis: ["Конверсія", "План"], pains: ["Обсяг"] } },
+      tech: { title: "Тех-спец + шаблони", summary: "Завантаження 85%. Ліміт 10 лендів/міс.", blocks: { reports: "COO", manages: "Нікого", works_with: ["Всі ОП через форму ТЗ"], influences: ["Конверсія", "Швидкість"], needs: ["Бібліотека шаблонів", "Фрілансер"], kpis: ["Конверсія", "Швидкість"], pains: ["На межі"] } },
+      targ: { title: "Таргет + помічник", summary: "ЧЕРВОНА ЗОНА 90%. Потрібен помічник.", blocks: { reports: "COO", manages: "Помічник", works_with: ["Всі ОП"], influences: ["CPL", "ROAS"], needs: ["Помічник НЕГАЙНО", "Дашборд"], kpis: ["CPL", "ROAS"], pains: ["Вигорання"] } },
+      content: { title: "Контент-маркетолог (найм)", summary: "Бренд ПЦ: сайт, кейси, воронки.", blocks: { reports: "COO + Діма", manages: "Нікого", works_with: ["Діма", "Продюсери"], influences: ["Вхідний потік через 3-4 міс", "Бренд"], needs: ["Стратегія", "Кейси"], kpis: ["Кейси готові", "Ліди міс 5-6"], pains: ["Перші 3 міс без результату"] } },
+      tech_asst: { title: "AI-шаблони (пізніше)", summary: "Розвантаження тех-спеца.", blocks: { reports: "Тех-спец → COO", manages: "Нікого", works_with: ["Тех-спец", "ОП"], influences: ["Швидкість лендів"], needs: ["AI-інструменти", "Промти"], kpis: ["Час на ленд"], pains: ["Якість vs швидкість"] } },
+      op1: { title: "ОП 1", summary: "2-3 експерти. Наставник.", blocks: { reports: "COO", manages: "Наставництво ОП 4/5", works_with: ["Шаред", "ОП продажів"], influences: ["Виручка 2-3 експертів"], needs: ["SOP", "Скрипти"], kpis: ["Виручка", "NPS"], pains: ["Баланс кількість/якість"] } },
+      op2: { title: "ОП 2", summary: "2-3 експерти.", blocks: { reports: "COO", manages: "ОП 5 (можливо)", works_with: ["Шаред"], influences: ["Виручка"], needs: ["SOP"], kpis: ["Виручка"], pains: ["Навантаження"] } },
+      op3: { title: "ОП 3", summary: "2 експерти. Підтягнутий.", blocks: { reports: "COO", manages: "Нікого", works_with: ["Шаред"], influences: ["Виручка"], needs: ["Менторство"], kpis: ["Виручка"], pains: ["Не повна швидкість"] } },
+      op4: { title: "ОП 4 (ex-помічник)", summary: "1-2 експерти після 8-тижневого навчання.", blocks: { reports: "COO", manages: "Нікого", works_with: ["Наставник ОП 1"], influences: ["Виручка 1-2"], needs: ["Наставник"], kpis: ["Виручка першого"], pains: ["Страх не впоратись"] } },
+      op5: { title: "+1 ОП (найм)", summary: "На SOP онбордінг.", blocks: { reports: "COO", manages: "Нікого", works_with: ["Наставник"], influences: ["Виручка 1"], needs: ["SOP", "Наставник"], kpis: ["Час до запуску"], pains: ["Ризик найму"] } },
+      exp1: { title: "Експерти ОП 1", summary: "2-3 експерти.", blocks: {} },
+      exp2: { title: "Експерти ОП 2", summary: "2-3 експерти.", blocks: {} },
+      exp3: { title: "Експерти ОП 3", summary: "2 експерти.", blocks: {} },
+      exp4: { title: "Експерти ОП 4", summary: "1-2 експерти.", blocks: {} },
+    },
+  },
+  y1: {
+    canvas: { w: 2700, h: 1400 },
+    groups: [
+      { id: "g_shared", label: "Шаред-ресурси", x: 60, y: 560, w: 720, h: 500, color: "#DB2777" },
+      { id: "g_sales", label: "Відділ продажів (підрозділ)", x: 810, y: 560, w: 800, h: 500, color: "#EA580C" },
+      { id: "g_prod", label: "Продакшн · Опер-продюсери", x: 1640, y: 560, w: 1020, h: 700, color: "#2563EB" },
+    ],
+    stickers: [
+      { id: "ceo", label: "Вітя + Діма\n(CEO)", x: 1250, y: 60, type: "ceo" },
+      { id: "coo", label: "Ти (COO)", x: 900, y: 280, type: "coo" },
+      { id: "head_sales", label: "Head of\nSales", x: 1600, y: 280, type: "sales" },
+      { id: "tech_lead", label: "Тех-лід\n(платформа)", x: 100, y: 720, type: "shared" },
+      { id: "targ_ua", label: "Таргет UA\n+ помічник", x: 270, y: 720, type: "shared" },
+      { id: "targ_eu", label: "Таргет EU\n(Google/LI)", x: 440, y: 720, type: "shared-hire" },
+      { id: "content_team", label: "Контент-\nтім (2)", x: 610, y: 720, type: "shared" },
+      { id: "tl_ua", label: "Тім-лід\nUA (ОП)", x: 870, y: 650, type: "sales" },
+      { id: "tl_eu", label: "Тім-лід\nEU (ОП)", x: 1050, y: 650, type: "sales-grow" },
+      { id: "crm", label: "CRM +\nauto-route", x: 1430, y: 650, type: "sales" },
+      { id: "mgrs_ua", label: "5-6 мен.\nUA", x: 870, y: 860, type: "sales-team" },
+      { id: "mgrs_eu", label: "3-4 мен.\nEU", x: 1050, y: 860, type: "sales-team" },
+      { id: "team_lead", label: "Тім-лід\nUA", x: 1900, y: 620, type: "producer-grow" },
+      { id: "op_ua1", label: "ОП UA 1", x: 1700, y: 830, type: "producer" },
+      { id: "op_ua2", label: "ОП UA 2", x: 1860, y: 830, type: "producer" },
+      { id: "op_ua3", label: "ОП UA 3", x: 2020, y: 830, type: "producer" },
+      { id: "op_ua4", label: "ОП UA 4", x: 2180, y: 830, type: "producer" },
+      { id: "op_eu", label: "ОП EU\n(EN/DE)", x: 2360, y: 830, type: "producer-grow" },
+      { id: "op_eu2", label: "+1-2\nОП EU", x: 2520, y: 830, type: "producer-hire" },
+      { id: "exp_ua", label: "15-20 UA\nекспертів", x: 1920, y: 1100, type: "expert" },
+      { id: "exp_eu", label: "3-5 EU\nекспертів", x: 2400, y: 1100, type: "expert" },
+    ],
+    arrows: [
+      { from: "ceo", to: "coo", style: "solid" },
+      { from: "ceo", to: "head_sales", style: "solid" },
+      { from: "coo", to: "team_lead", style: "solid" },
+      { from: "coo", to: "tech_lead", style: "solid" },
+      { from: "coo", to: "targ_ua", style: "solid" },
+      { from: "coo", to: "targ_eu", style: "solid" },
+      { from: "coo", to: "content_team", style: "solid" },
+      { from: "head_sales", to: "tl_ua", style: "solid" },
+      { from: "head_sales", to: "tl_eu", style: "solid" },
+      { from: "head_sales", to: "crm", style: "solid" },
+      { from: "team_lead", to: "op_ua1", style: "solid" },
+      { from: "team_lead", to: "op_ua2", style: "solid" },
+      { from: "team_lead", to: "op_ua3", style: "solid" },
+      { from: "team_lead", to: "op_ua4", style: "solid" },
+      { from: "coo", to: "op_eu", style: "solid" },
+      { from: "coo", to: "op_eu2", style: "solid" },
+      { from: "tl_ua", to: "mgrs_ua", style: "solid" },
+      { from: "tl_eu", to: "mgrs_eu", style: "solid" },
+      { from: "op_ua1", to: "exp_ua", style: "solid" },
+      { from: "op_ua2", to: "exp_ua", style: "solid" },
+      { from: "op_ua3", to: "exp_ua", style: "solid" },
+      { from: "op_ua4", to: "exp_ua", style: "solid" },
+      { from: "op_eu", to: "exp_eu", style: "solid" },
+      { from: "op_ua1", to: "mgrs_ua", style: "dashed" },
+      { from: "op_ua2", to: "mgrs_ua", style: "dashed" },
+      { from: "op_ua3", to: "mgrs_ua", style: "dashed" },
+      { from: "op_ua4", to: "mgrs_ua", style: "dashed" },
+      { from: "op_eu", to: "mgrs_eu", style: "dashed" },
+    ],
+    details: {
+      ceo: { title: "CEO · Вітя + Діма", summary: "Борд. Стратегія EU.", blocks: { reports: "—", manages: "COO + Head of Sales", works_with: ["Борд", "EU партнери"], influences: ["EU", "Інвестори"], needs: ["Автономна команда", "Борд 1×/міс"], kpis: ["Виручка", "EU валідація"], pains: ["UA vs EU"] } },
+      coo: { title: "Ти (COO)", summary: "P&L, масштаб, EU.", blocks: { reports: "CEO", manages: "Тім-лід UA + шаред + ОП EU", works_with: ["CEO", "Head of Sales"], influences: ["Масштаб без втрати якості"], needs: ["Автономний Тім-лід", "CRM", "Automation"], kpis: ["Виручка", "Маржа", "Churn"], pains: ["Ризик bottleneck"] } },
+      head_sales: { title: "Head of Sales", summary: "Діма або делеговано.", blocks: { reports: "CEO", manages: "Тім-лід UA, Тім-лід EU", works_with: ["COO"], influences: ["Вся виручка через ОП"], needs: ["CRM + routing", "Дашборд"], kpis: ["Конверсія", "Виручка"], pains: ["UA + EU одночасно"] } },
+      team_lead: { title: "Тім-лід UA продюсерів", summary: "Виріс з ОП 1. Керує 4-5 ОП.", blocks: { reports: "COO", manages: "ОП UA 1-4", works_with: ["COO", "Head of Sales"], influences: ["Якість UA"], needs: ["Authority", "Дашборд"], kpis: ["Виручка UA", "Churn"], pains: ["Виконавець→керівник"] } },
+      tech_lead: { title: "Тех-лід", summary: "Керує платформою.", blocks: { reports: "COO", manages: "Фрілансери", works_with: ["Всі ОП", "CRM"], influences: ["Швидкість", "Масштаб"], needs: ["Бюджет", "AI"], kpis: ["Час запуску", "% автоматизації"], pains: ["Виконавець→архітектор"] } },
+      targ_ua: { title: "Таргет UA + помічник", summary: "FB / Instagram.", blocks: { reports: "COO", manages: "Помічник", works_with: ["UA ОП"], influences: ["CPL UA"], needs: ["Дашборд"], kpis: ["CPL", "ROAS"], pains: ["Масштаб"] } },
+      targ_eu: { title: "Таргет EU (найм)", summary: "Google / TikTok / LinkedIn.", blocks: { reports: "COO", manages: "Нікого", works_with: ["ОП EU"], influences: ["CPL EU"], needs: ["EU кабінети", "Юридичка"], kpis: ["CPL EU"], pains: ["Нові канали"] } },
+      content_team: { title: "Контент-тім (2)", summary: "Бренд + воронки.", blocks: { reports: "COO + Діма", manages: "—", works_with: ["Продюсери", "Таргет"], influences: ["Вхідний потік", "Бренд"], needs: ["Стратегія"], kpis: ["Ліди експертів 5+/міс"], pains: ["Вимір впливу"] } },
+      tl_ua: { title: "Тім-лід UA (ОП)", summary: "5-6 менеджерів.", blocks: { reports: "Head of Sales", manages: "5-6 менеджерів", works_with: ["Продюсери"], influences: ["UA конверсія"], needs: ["CRM"], kpis: ["Конверсія UA"], pains: ["Обсяг"] } },
+      tl_eu: { title: "Тім-лід EU (ОП)", summary: "3-4 EN/DE менеджери.", blocks: { reports: "Head of Sales", manages: "3-4 EU менеджери", works_with: ["ОП EU"], influences: ["EU конверсія"], needs: ["EN/DE скрипти"], kpis: ["Конверсія EU"], pains: ["Культура"] } },
+      crm: { title: "CRM + auto-routing", summary: "Авторозподіл лідів.", blocks: { reports: "Тех-лід", manages: "—", works_with: ["Всі сейлзи"], influences: ["Швидкість обробки"], needs: ["Вибір CRM", "Інтеграції"], kpis: ["Час обробки"], pains: ["Міграція"] } },
+      op_ua1: { title: "ОП UA 1", summary: "2-3 експерти.", blocks: { reports: "Тім-лід UA", manages: "—", works_with: ["Шаред", "ОП"], influences: ["Виручка"], needs: ["Playbook"], kpis: ["Виручка"], pains: ["Плато"] } },
+      op_ua2: { title: "ОП UA 2", summary: "2-3 експерти.", blocks: { reports: "Тім-лід UA", manages: "—", works_with: ["Шаред"], influences: ["Виручка"], needs: ["Playbook"], kpis: ["Виручка"], pains: ["Плато"] } },
+      op_ua3: { title: "ОП UA 3", summary: "2-3 експерти.", blocks: { reports: "Тім-лід UA", manages: "—", works_with: ["Шаред"], influences: ["Виручка"], needs: ["Playbook"], kpis: ["Виручка"], pains: ["Плато"] } },
+      op_ua4: { title: "ОП UA 4", summary: "2-3 експерти.", blocks: { reports: "Тім-лід UA", manages: "—", works_with: ["Шаред"], influences: ["Виручка"], needs: ["Playbook"], kpis: ["Виручка"], pains: ["Плато"] } },
+      op_eu: { title: "ОП EU", summary: "Пілот.", blocks: { reports: "COO", manages: "—", works_with: ["Таргет EU"], influences: ["Валідація EU"], needs: ["EN/DE матеріали"], kpis: ["Виручка EU"], pains: ["Культура"] } },
+      op_eu2: { title: "+1-2 ОП EU (найм)", summary: "Після валідації.", blocks: { reports: "COO", manages: "—", works_with: ["Таргет EU"], influences: ["Масштаб EU"], needs: ["EU SOP"], kpis: ["Виручка EU"], pains: ["Передчасний масштаб"] } },
+      mgrs_ua: { title: "5-6 UA менеджерів", summary: "Онбордінг 2 тижні.", blocks: { reports: "Тім-лід UA", manages: "—", works_with: ["Колеги"], influences: ["Конверсія"], needs: ["Скрипти"], kpis: ["Конверсія"], pains: ["Конкуренція"] } },
+      mgrs_eu: { title: "3-4 EU менеджери", summary: "EN/DE.", blocks: { reports: "Тім-лід EU", manages: "—", works_with: ["Директ EU"], influences: ["EU конверсія"], needs: ["Скрипти"], kpis: ["Конверсія EU"], pains: ["Мови"] } },
+      exp_ua: { title: "15-20 UA експертів", summary: "Основна виручка.", blocks: {} },
+      exp_eu: { title: "3-5 EU експертів", summary: "Пілот + масштаб.", blocks: {} },
+    },
+  },
+};
+
+const STICKER_STYLES = {
+  ceo: { bg: "#FEF3C7", border: "#F59E0B", tape: "#FCD34D" },
+  "ceo-arm": { bg: "#FEF3C7", border: "#F59E0B", tape: "#FCD34D" },
+  coo: { bg: "#FEF3C7", border: "#F59E0B", tape: "#FCD34D" },
+  producer: { bg: "#FEF9C3", border: "#EAB308", tape: "#FDE047" },
+  "producer-grow": { bg: "#FEF9C3", border: "#6366F1", tape: "#A5B4FC" },
+  "producer-hire": { bg: "#F9FAFB", border: "#D1D5DB", tape: "#E5E7EB", dashed: true },
+  sales: { bg: "#FFEDD5", border: "#EA580C", tape: "#FB923C" },
+  "sales-grow": { bg: "#FFEDD5", border: "#6366F1", tape: "#A5B4FC" },
+  "sales-team": { bg: "#FFEDD5", border: "#EA580C", tape: "#FB923C" },
+  shared: { bg: "#FCE7F3", border: "#DB2777", tape: "#F472B6" },
+  "shared-hire": { bg: "#F9FAFB", border: "#D1D5DB", tape: "#E5E7EB", dashed: true },
+  expert: { bg: "#DCFCE7", border: "#16A34A", tape: "#86EFAC" },
+};
+
+const PHASES = [
+  { id: "now", label: "Зараз", sub: "$25-35K/міс", color: "#E67E22" },
+  { id: "q2", label: "3 місяці", sub: "$60-80K/міс", color: "#2563EB" },
+  { id: "y1", label: "12 місяців", sub: "$120-250K/міс", color: "#7C3AED" },
+];
+
+const font = "'DM Sans', system-ui, sans-serif";
+const mono = "'JetBrains Mono', monospace";
+const hand = "'Kalam', cursive";
+
+const STICKER_W = 140;
+const STICKER_H = 100;
+
+function App() {
+  const [phase, setPhase] = useState("now");
+  const [selected, setSelected] = useState(null);
+  const [zoom, setZoom] = useState(0.7);
+  const [data, setData] = useState(PHASE_DATA);
+
+  const cur = data[phase];
+  const selectedDetails = selected ? cur.details[selected] : null;
+  const selectedSticker = selected ? cur.stickers.find((s) => s.id === selected) : null;
+
+  const updateField = (id, field, value) => {
+    setData((prev) => ({ ...prev, [phase]: { ...prev[phase], details: { ...prev[phase].details, [id]: { ...prev[phase].details[id], [field]: value } } } }));
+  };
+  const updateBlockField = (id, blockKey, value) => {
+    setData((prev) => ({ ...prev, [phase]: { ...prev[phase], details: { ...prev[phase].details, [id]: { ...prev[phase].details[id], blocks: { ...prev[phase].details[id].blocks, [blockKey]: value } } } } }));
+  };
+  const updateBlockListItem = (id, blockKey, idx, value) => {
+    setData((prev) => {
+      const arr = [...(prev[phase].details[id].blocks[blockKey] || [])];
+      arr[idx] = value;
+      return { ...prev, [phase]: { ...prev[phase], details: { ...prev[phase].details, [id]: { ...prev[phase].details[id], blocks: { ...prev[phase].details[id].blocks, [blockKey]: arr } } } } };
+    });
+  };
+  const addBlockListItem = (id, blockKey) => {
+    setData((prev) => {
+      const arr = [...(prev[phase].details[id].blocks[blockKey] || []), "Новий пункт"];
+      return { ...prev, [phase]: { ...prev[phase], details: { ...prev[phase].details, [id]: { ...prev[phase].details[id], blocks: { ...prev[phase].details[id].blocks, [blockKey]: arr } } } } };
+    });
+  };
+  const removeBlockListItem = (id, blockKey, idx) => {
+    setData((prev) => {
+      const arr = (prev[phase].details[id].blocks[blockKey] || []).filter((_, i) => i !== idx);
+      return { ...prev, [phase]: { ...prev[phase], details: { ...prev[phase].details, [id]: { ...prev[phase].details[id], blocks: { ...prev[phase].details[id].blocks, [blockKey]: arr } } } } };
+    });
+  };
+  const updateStickerLabel = (id, label) => {
+    setData((prev) => ({ ...prev, [phase]: { ...prev[phase], stickers: prev[phase].stickers.map((s) => (s.id === id ? { ...s, label } : s)) } }));
+  };
+
+  const exportJSON = () => {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "stratboard-data.json";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const importJSON = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      try {
+        const parsed = JSON.parse(evt.target.result);
+        setData(parsed);
+      } catch (err) {
+        alert("Помилка читання файлу");
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  return (
+    <div style={{ fontFamily: font, color: "#111", padding: "0 0 40px" }}>
+      <div style={{ textAlign: "center", padding: "20px 8px 12px" }}>
+        <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.18em", color: "#9CA3AF", marginBottom: 6 }}>
+          Strategy Board · Продюсерський центр
+        </div>
+        <h1 style={{ fontSize: 24, fontWeight: 700, margin: 0, letterSpacing: "-0.02em" }}>Жива оргструктура</h1>
+        <p style={{ fontSize: 12, color: "#6B7280", margin: "4px 0 0" }}>Клікай на стікер для деталей · Зум ± внизу · Скрол вбік</p>
+      </div>
+
+      <div style={{ display: "flex", gap: 8, justifyContent: "center", marginBottom: 14, flexWrap: "wrap", padding: "0 8px" }}>
+        {PHASES.map((ph) => {
+          const active = ph.id === phase;
+          return (
+            <button key={ph.id} onClick={() => { setPhase(ph.id); setSelected(null); }} style={{ padding: "10px 20px", borderRadius: 11, cursor: "pointer", fontFamily: font, border: active ? `2px solid ${ph.color}` : "2px solid transparent", background: active ? `${ph.color}12` : "#F3F4F6", color: active ? ph.color : "#6B7280", fontWeight: active ? 700 : 500, fontSize: 13, boxShadow: active ? `0 0 0 3px ${ph.color}22` : "none" }}>
+              {ph.label}
+              <div style={{ fontSize: 10, opacity: 0.7, marginTop: 1, fontFamily: mono }}>{ph.sub}</div>
+            </button>
+          );
+        })}
+      </div>
+
+      <div style={{ display: "flex", gap: 6, justifyContent: "center", marginBottom: 10, fontSize: 11, flexWrap: "wrap", alignItems: "center" }}>
+        <button onClick={() => setZoom(Math.max(0.3, zoom - 0.1))} style={zoomBtnStyle}>−</button>
+        <div style={{ padding: "5px 12px", fontFamily: mono, color: "#6B7280", minWidth: 50, textAlign: "center" }}>{Math.round(zoom * 100)}%</div>
+        <button onClick={() => setZoom(Math.min(1.5, zoom + 0.1))} style={zoomBtnStyle}>+</button>
+        <button onClick={() => setZoom(0.7)} style={{ ...zoomBtnStyle, padding: "5px 10px" }}>reset</button>
+        <div style={{ width: 1, background: "#E5E7EB", height: 20, margin: "0 4px" }} />
+        <button onClick={exportJSON} style={zoomBtnStyle}>💾 Зберегти JSON</button>
+        <label style={{ ...zoomBtnStyle, cursor: "pointer", display: "inline-flex", alignItems: "center" }}>
+          📂 Завантажити
+          <input type="file" accept=".json" onChange={importJSON} style={{ display: "none" }} />
+        </label>
+      </div>
+
+      <div style={{ display: "flex", gap: 14, justifyContent: "center", marginBottom: 10, flexWrap: "wrap", fontSize: 11, color: "#6B7280", padding: "0 8px" }}>
+        <LegendItem label="Керує" variant="solid" />
+        <LegendItem label="Звертається / користується" variant="dashed" />
+      </div>
+
+      <div style={{ width: "100%", overflow: "auto", background: "#FAFAF7", backgroundImage: "radial-gradient(circle, #D4D4D4 1px, transparent 1px)", backgroundSize: `${20 * zoom}px ${20 * zoom}px`, border: "1px solid #E5E7EB", borderRadius: 8 }}>
+        <div style={{ width: cur.canvas.w * zoom, height: cur.canvas.h * zoom, position: "relative", transformOrigin: "0 0" }}>
+          <div style={{ width: cur.canvas.w, height: cur.canvas.h, position: "relative", transform: `scale(${zoom})`, transformOrigin: "0 0" }}>
+            {(cur.groups || []).map((g) => (
+              <div key={g.id} style={{ position: "absolute", left: g.x, top: g.y, width: g.w, height: g.h, border: `2px dashed ${g.color}44`, borderRadius: 18, background: `${g.color}06`, zIndex: 0 }}>
+                <div style={{ position: "absolute", top: -14, left: 20, background: "#fff", padding: "4px 14px", borderRadius: 8, border: `2px solid ${g.color}`, fontSize: 12, fontWeight: 700, color: g.color, textTransform: "uppercase", letterSpacing: "0.06em", fontFamily: font }}>{g.label}</div>
+              </div>
+            ))}
+
+            <svg width={cur.canvas.w} height={cur.canvas.h} style={{ position: "absolute", top: 0, left: 0, pointerEvents: "none", zIndex: 1 }}>
+              <defs>
+                <marker id="arrow-solid" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#6B7280" /></marker>
+                <marker id="arrow-dashed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#9CA3AF" /></marker>
+              </defs>
+              {cur.arrows.map((arr, i) => {
+                const from = cur.stickers.find((s) => s.id === arr.from);
+                const to = cur.stickers.find((s) => s.id === arr.to);
+                if (!from || !to) return null;
+                return <CurvedArrow key={i} from={{ x: from.x + STICKER_W / 2, y: from.y + STICKER_H / 2 }} to={{ x: to.x + STICKER_W / 2, y: to.y + STICKER_H / 2 }} style={arr.style} />;
+              })}
+            </svg>
+
+            {cur.stickers.map((s, i) => (
+              <Sticker key={s.id} sticker={s} selected={selected === s.id} onClick={() => setSelected(s.id === selected ? null : s.id)} index={i} />
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {selected && selectedDetails && (
+        <DetailsPanel id={selected} details={selectedDetails} sticker={selectedSticker} onClose={() => setSelected(null)} updateField={(field, value) => updateField(selected, field, value)} updateBlockField={(field, value) => updateBlockField(selected, field, value)} updateBlockListItem={(field, idx, value) => updateBlockListItem(selected, field, idx, value)} addBlockListItem={(field) => addBlockListItem(selected, field)} removeBlockListItem={(field, idx) => removeBlockListItem(selected, field, idx)} />
+      )}
+
+      <div style={{ textAlign: "center", marginTop: 20, padding: "12px 0", fontSize: 11, color: "#9CA3AF" }}>Збережи дані в JSON щоб не втратити правки</div>
+    </div>
+  );
+}
+
+function Sticker({ sticker, selected, onClick, index }) {
+  const st = STICKER_STYLES[sticker.type] || STICKER_STYLES.producer;
+  const rotation = ((index * 13) % 7) - 3;
+  return (
+    <div onClick={onClick} style={{ position: "absolute", left: sticker.x, top: sticker.y, width: STICKER_W, height: STICKER_H, background: st.bg, border: st.dashed ? `2px dashed ${st.border}` : `1.5px solid ${st.border}66`, borderRadius: 3, cursor: "pointer", boxShadow: selected ? `0 8px 24px ${st.border}55, 0 0 0 3px ${st.border}` : `3px 6px 12px rgba(0,0,0,0.1), inset 0 0 0 1px rgba(255,255,255,0.4)`, transform: `rotate(${rotation}deg) ${selected ? "scale(1.05)" : "scale(1)"}`, transition: "all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1)", zIndex: selected ? 10 : 2, display: "flex", alignItems: "center", justifyContent: "center", padding: 10 }}>
+      <div style={{ position: "absolute", top: -6, left: "50%", transform: "translateX(-50%) rotate(-2deg)", width: 38, height: 14, background: st.tape, opacity: 0.7, borderRadius: 1, boxShadow: "0 1px 2px rgba(0,0,0,0.08)" }} />
+      <div style={{ fontFamily: hand, fontSize: 16, fontWeight: 700, color: "#2A2A2A", textAlign: "center", lineHeight: 1.25, whiteSpace: "pre-line", userSelect: "none" }}>{sticker.label}</div>
+      {selected && <div style={{ position: "absolute", bottom: -8, right: -8, width: 22, height: 22, background: st.border, color: "#fff", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 700, fontFamily: font, boxShadow: "0 2px 6px rgba(0,0,0,0.2)" }}>✓</div>}
+    </div>
+  );
+}
+
+function CurvedArrow({ from, to, style }) {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const dist = Math.sqrt(dx * dx + dy * dy);
+  const cx1 = from.x + dx * 0.3;
+  const cy1 = from.y + dy * 0.2 + (dist > 150 ? 40 : 0);
+  const cx2 = from.x + dx * 0.7;
+  const cy2 = to.y - dy * 0.2 - (dist > 150 ? 40 : 0);
+  const angle = Math.atan2(to.y - cy2, to.x - cx2);
+  const shrink = STICKER_H * 0.55;
+  const endX = to.x - Math.cos(angle) * shrink;
+  const endY = to.y - Math.sin(angle) * shrink;
+  const startAngle = Math.atan2(cy1 - from.y, cx1 - from.x);
+  const startShrink = STICKER_H * 0.5;
+  const startX = from.x + Math.cos(startAngle) * startShrink;
+  const startY = from.y + Math.sin(startAngle) * startShrink;
+  const path = `M ${startX} ${startY} C ${cx1} ${cy1}, ${cx2} ${cy2}, ${endX} ${endY}`;
+  return <path d={path} fill="none" stroke={style === "dashed" ? "#9CA3AF" : "#6B7280"} strokeWidth={style === "dashed" ? 1.5 : 2} strokeLinecap="round" strokeDasharray={style === "dashed" ? "5 4" : "none"} markerEnd={`url(#arrow-${style})`} opacity={style === "dashed" ? 0.55 : 0.85} />;
+}
+
+function DetailsPanel({ id, details, sticker, onClose, updateField, updateBlockField, updateBlockListItem, addBlockListItem, removeBlockListItem }) {
+  const st = STICKER_STYLES[sticker.type] || STICKER_STYLES.producer;
+  const blocks = details.blocks || {};
+  const BLOCK_DEFS = [
+    { key: "reports", icon: "↑", title: "Підпорядковується", color: "#7C3AED", type: "text" },
+    { key: "manages", icon: "↓", title: "Керує", color: "#0D9488", type: "text" },
+    { key: "works_with", icon: "↔", title: "Зв'язки / до кого ходить", color: "#2563EB", type: "list" },
+    { key: "influences", icon: "⟶", title: "Вплив на результат", color: "#DC2626", type: "list" },
+    { key: "needs", icon: "⚙", title: "Що дати для якості", color: "#16A34A", type: "list" },
+    { key: "kpis", icon: "◉", title: "KPI — як міряємо", color: "#2563EB", type: "list" },
+    { key: "pains", icon: "⚠", title: "Болі / ризики", color: "#D97706", type: "list" },
+  ];
+
+  return (
+    <div style={{ position: "fixed", right: 0, top: 0, bottom: 0, width: "min(420px, 100%)", background: "#fff", boxShadow: "-8px 0 24px rgba(0,0,0,0.15)", zIndex: 100, overflow: "auto", fontFamily: font }}>
+      <button onClick={onClose} style={{ position: "sticky", top: 12, float: "right", margin: "12px 12px 0 0", width: 32, height: 32, borderRadius: 16, border: "none", background: "#F3F4F6", cursor: "pointer", fontSize: 16, color: "#6B7280", zIndex: 101 }}>×</button>
+      <div style={{ padding: "24px 20px 16px", borderBottom: "1px solid #E5E7EB" }}>
+        <div style={{ display: "inline-block", padding: "10px 16px", background: st.bg, border: `1.5px solid ${st.border}66`, borderRadius: 3, marginBottom: 14, transform: "rotate(-1deg)", boxShadow: "2px 3px 8px rgba(0,0,0,0.08)" }}>
+          <div style={{ fontFamily: hand, fontSize: 14, fontWeight: 700, color: "#2A2A2A", whiteSpace: "pre-line" }}>{sticker.label}</div>
+        </div>
+        <EditableText value={details.title} onChange={(v) => updateField("title", v)} style={{ fontSize: 18, fontWeight: 700, color: "#111", marginBottom: 6, lineHeight: 1.3 }} />
+        <EditableText value={details.summary} onChange={(v) => updateField("summary", v)} style={{ fontSize: 13, color: "#6B7280", lineHeight: 1.5 }} />
+      </div>
+      <div style={{ padding: "12px 20px 40px" }}>
+        {BLOCK_DEFS.map((def) => {
+          const value = blocks[def.key];
+          if (value === undefined && !details.blocks) return null;
+          if (!details.blocks || Object.keys(details.blocks).length === 0) return null;
+          return (
+            <div key={def.key} style={{ marginTop: 18 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+                <span style={{ fontSize: 13, color: def.color, fontWeight: 700, width: 18, textAlign: "center" }}>{def.icon}</span>
+                <span style={{ fontSize: 10, color: "#6B7280", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em" }}>{def.title}</span>
+              </div>
+              <div style={{ paddingLeft: 26 }}>
+                {def.type === "text" ? (
+                  <EditableText value={value || "—"} onChange={(v) => updateBlockField(def.key, v)} style={{ fontSize: 13, color: "#374151", lineHeight: 1.5 }} />
+                ) : (
+                  <div>
+                    {(value || []).map((item, idx) => (
+                      <div key={idx} style={{ display: "flex", gap: 6, alignItems: "flex-start", marginBottom: 4 }}>
+                        <span style={{ color: def.color, marginTop: 4, fontSize: 7, flexShrink: 0 }}>●</span>
+                        <div style={{ flex: 1 }}>
+                          <EditableText value={item} onChange={(v) => updateBlockListItem(def.key, idx, v)} style={{ fontSize: 13, color: "#374151", lineHeight: 1.5 }} />
+                        </div>
+                        <button onClick={() => removeBlockListItem(def.key, idx)} style={{ border: "none", background: "transparent", color: "#D1D5DB", cursor: "pointer", fontSize: 14, padding: "0 4px", lineHeight: 1 }}>×</button>
+                      </div>
+                    ))}
+                    <button onClick={() => addBlockListItem(def.key)} style={{ border: `1px dashed ${def.color}44`, background: "transparent", color: def.color, cursor: "pointer", fontSize: 10, padding: "3px 8px", borderRadius: 5, marginTop: 4, fontFamily: font, fontWeight: 600 }}>+ додати</button>
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function EditableText({ value, onChange, style }) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(value);
+  const inputRef = useRef(null);
+
+  useEffect(() => { setDraft(value); }, [value]);
+  useEffect(() => {
+    if (editing && inputRef.current) { inputRef.current.focus(); inputRef.current.select(); }
+  }, [editing]);
+
+  const commit = () => {
+    if (draft.trim()) onChange(draft.trim());
+    else setDraft(value);
+    setEditing(false);
+  };
+
+  if (editing) {
+    return (
+      <textarea ref={inputRef} value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={commit}
+        onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); commit(); } if (e.key === "Escape") { setDraft(value); setEditing(false); } }}
+        onClick={(e) => e.stopPropagation()}
+        rows={Math.max(1, (draft.match(/\n/g) || []).length + 1)}
+        style={{ ...style, width: "100%", border: "none", background: "#FEF3C7", outline: "none", fontFamily: "inherit", padding: "3px 5px", borderRadius: 3, boxSizing: "border-box", resize: "none" }} />
+    );
+  }
+
+  return (
+    <div onClick={(e) => { e.stopPropagation(); setEditing(true); }}
+      style={{ ...style, cursor: "text", padding: "2px 5px", borderRadius: 3, transition: "background 0.15s", wordBreak: "break-word", whiteSpace: "pre-line" }}
+      onMouseEnter={(e) => (e.currentTarget.style.background = "#F9FAFB")}
+      onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}>
+      {value}
+    </div>
+  );
+}
+
+function LegendItem({ label, variant }) {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+      <svg width="30" height="4">
+        <line x1="2" y1="2" x2="28" y2="2" stroke={variant === "dashed" ? "#9CA3AF" : "#6B7280"} strokeWidth="1.5" strokeDasharray={variant === "dashed" ? "3 3" : "none"} />
+      </svg>
+      <span>{label}</span>
+    </div>
+  );
+}
+
+const zoomBtnStyle = {
+  padding: "5px 14px",
+  borderRadius: 6,
+  border: "1px solid #E5E7EB",
+  background: "#fff",
+  cursor: "pointer",
+  fontSize: 12,
+  fontWeight: 600,
+  color: "#6B7280",
+  fontFamily: font,
+};
+
+const root = ReactDOM.createRoot(document.getElementById("root"));
+root.render(<App />);
+</script>
+</body>
+</html>
